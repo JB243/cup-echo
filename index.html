@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cup Echo · Dice inference lab</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <div class="brand"><span class="die" data-face="5"></span>Cup Echo</div>
+      <button id="export" disabled>Export JSON</button>
+      <button id="import" class="primary">Load recording</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <div>
+        <h1 id="title">Synthetic roll 01</h1>
+        <div class="subtitle" id="subtitle"></div>
+      </div>
+      <div id="demos" class="buttons">
+        <button id="previous" aria-label="Previous demo">←</button>
+        <button id="next">Next demo →</button>
+      </div>
+    </div>
+    <section class="studio">
+      <article class="camera">
+        <div class="caption"><h2 id="source">Observed motion</h2><span id="tag">Synthetic</span></div>
+        <canvas id="footage" width="800" height="650" aria-label="Cup motion or starting photo"></canvas>
+        <div class="caption small"><span id="origin">Starting face</span><strong id="initial"></strong></div>
+      </article>
+      <article class="camera">
+        <div class="caption"><h2>Simulated path</h2><span id="trialId"></span></div>
+        <canvas id="inside" width="800" height="650" aria-label="One candidate trajectory inside the moving cup"></canvas>
+        <div class="caption small"><span id="candidate"></span><strong id="cost"></strong></div>
+      </article>
+      <article id="votes">
+        <div class="caption"><h2>Face votes</h2><span id="count"></span></div>
+        <div class="legend"><span>Weighted</span><span id="priorLabel">Motion only</span></div>
+        <div id="bars"></div>
+        <div class="votefoot">
+          <div id="call" aria-live="polite">Simulating…</div>
+          <button id="reveal" disabled>Reveal roll</button>
+        </div>
+      </article>
+    </section>
+    <article class="sound">
+      <div class="toolbar">
+        <button id="play" class="primary" aria-label="Play or pause" disabled>▶</button>
+        <span id="clock">0.000 / 2.800 s</span>
+        <select id="speed" aria-label="Playback speed">
+          <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+        </select>
+        <div id="status" role="status"></div>
+      </div>
+      <div class="tracks">
+        <div class="labels"><span>Audio</span><span id="peaks"></span><span id="hits"></span></div>
+        <div id="plot">
+          <canvas id="wave" height="196" width="1800" aria-label="Waveform and two aligned rows of detected and simulated impacts"></canvas>
+          <div id="cursor"></div>
+          <input type="range" id="seek" min="0" max="1" step="0.0001" value="0" aria-label="Seek replay">
+        </div>
+      </div>
+    </article>
+    <aside class="notes">
+      <p id="diagnosis"></p>
+      <p>Choose a face to replay its best settled path. Vote shares describe this search and can be overconfident.</p>
+    </aside>
+    <details>
+      <summary>Experiment settings</summary>
+      <form id="settings" class="grid">
+        <label>Simulations<input id="n" type="number" min="20" max="10000" value="1800" required></label>
+        <label>Keep best<input id="k" type="number" min="1" max="10000" value="100" required></label>
+        <label>Seed<input id="seed" type="number" min="0" max="4294967295" value="42" required></label>
+        <label>Timing scale (ms)<input id="tolerance" type="number" min="1" max="100" value="22" required></label>
+        <label>Evidence<select id="mode"><option value="both">Motion + sound</option><option value="motion">Motion only</option><option value="audio">Pose + sound</option></select></label>
+        <button id="run" class="primary">Run again</button>
+      </form>
+    </details>
+    <footer>All computation stays on this device. <a href="README.md">Readme</a> · <a href="docs/guide.ko.md">한국어 가이드</a> · <a href="docs/references.md">References</a></footer>
+  </main>
+  <dialog id="dialog">
+    <form id="load">
+      <div class="caption"><h2>Load a recording</h2><button type="button" id="close" aria-label="Close">×</button></div>
+      <p>One die, fixed camera, 0.6–10 seconds. Start at rest with the cup closed. Include a quiet second after shaking. Cut before the reveal.</p>
+      <label>Source<select id="kind"><option value="movie">Video with a bright sticker</option><option value="still">Starting photo + audio</option></select></label>
+      <label id="movieLabel">Video file<input type="file" id="movie" accept="video/*"></label>
+      <label id="photoLabel" hidden>Photo of starting pose<input type="file" id="photo" accept="image/*"></label>
+      <label id="audioLabel"><span id="audioHint">Optional synchronized audio override</span><input type="file" id="audio" accept="audio/*"></label>
+      <canvas id="preview" hidden></canvas>
+      <p id="hint">Click the sticker in the first frame to calibrate tracking.</p>
+      <div class="grid">
+        <label>Top<input id="top" type="number" min="1" max="6" value="5" required></label>
+        <label>Front<input id="front" type="number" min="1" max="6" value="1" required></label>
+        <label>Right<input id="right" type="number" min="1" max="6" value="3" required></label>
+        <label>Yaw (°)<input id="yaw" type="number" min="-180" max="180" value="0" required></label>
+        <label>Die edge (mm)<input id="edge" type="number" step="any" min="8" max="40" value="16" required></label>
+        <label>Inside Ø (mm)<input id="diameter" type="number" step="any" min="20" max="400" value="74" required></label>
+        <label>Height (mm)<input id="height" type="number" step="any" min="20" max="500" value="78" required></label>
+        <label id="markerLabel">Sticker Ø (mm)<input id="sticker" type="number" step="any" min="1" max="100" value="12" required></label>
+        <label>Base<select id="base"><option value="shaker">Sealed shaker</option><option value="table">Sliding on table</option></select></label>
+      </div>
+      <p id="error" role="alert"></p>
+      <button class="primary" id="analyze">Track &amp; analyze</button>
+    </form>
+  </dialog>
+  <script src="src/physics.js"></script>
+  <script src="src/signal.js"></script>
+  <script src="src/inference.js"></script>
+  <script src="src/demo.js"></script>
+  <script src="src/render.js"></script>
+  <script src="src/media.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
