@@ -1,0 +1,10 @@
+{
+  "pose": {"top": 5, "front": 1, "right": 3, "yaw": 0},
+  "table": false,
+  "side": 0.016,
+  "radius": 0.037,
+  "height": 0.078,
+  "stickerMm": 12,
+  "color": [255, 64, 125],
+  "config": {"samples": 1800, "keep": 100, "seed": 42}
+}
